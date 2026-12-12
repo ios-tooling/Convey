@@ -61,7 +61,11 @@ import Foundation
 			
 			configuration.timeoutIntervalForResource = task.timeoutIntervalForResource ?? taskConfig?.timeout ?? server.configuration.defaultTimeout
 			
-			self.session = URLSession(configuration: configuration, delegate: SharedURLSessionDelegate.instance, delegateQueue: server.downloadQueue)
+			self.session = URLSession(
+				configuration: configuration,
+				delegate: ConveySessionDelegate.delegate(followingRedirects: server.configuration.followsHTTPRedirects),
+				delegateQueue: server.downloadQueue
+			)
 		} catch {
 			throw error
 		}
@@ -139,8 +143,4 @@ extension ConveySession {
 			try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
 		}
 	}
-}
-
-final class SharedURLSessionDelegate: NSObject, URLSessionDelegate {
-	static let instance = SharedURLSessionDelegate()
 }

@@ -22,6 +22,9 @@ public struct ServerConfiguration: Sendable {
 	public var defaultEncoder = JSONEncoder()
 	public var defaultDecoder = JSONDecoder()
 	public var urlSessionConfiguration = URLSessionConfiguration.default
+	/// Set to false to return the original 3xx response without requesting its Location.
+	/// Applies to URLSession data and streaming tasks created by this server.
+	public var followsHTTPRedirects = true
 	public var enableGZipDownloads = true
 	public var enableGZipUploads = false
 	public var logCancelledTasks = false

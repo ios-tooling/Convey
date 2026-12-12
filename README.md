@@ -233,6 +233,7 @@ var defaultHeaders: Headers              // sent with every request
 var userAgent: String?                   // defaults to app/device string
 var defaultTimeout: TimeInterval         // 30s
 var throwingStatusCategories: [Int]      // [400, 500] — status families that throw
+var followsHTTPRedirects: Bool           // true; false returns the original 3xx response
 var enableGZipDownloads: Bool            // true
 var enableGZipUploads: Bool              // false
 var redactedHeaders: Set<String>         // hidden in logs/recordings
