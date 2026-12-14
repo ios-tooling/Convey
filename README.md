@@ -234,6 +234,7 @@ var userAgent: String?                   // defaults to app/device string
 var defaultTimeout: TimeInterval         // 30s
 var throwingStatusCategories: [Int]      // [400, 500] — status families that throw
 var followsHTTPRedirects: Bool           // true; false returns the original 3xx response
+var serverTrustEvaluator: ServerTrustEvaluator?  // nil = system trust; (SecTrust, host) -> Bool for this server only
 var enableGZipDownloads: Bool            // true
 var enableGZipUploads: Bool              // false
 var redactedHeaders: Set<String>         // hidden in logs/recordings

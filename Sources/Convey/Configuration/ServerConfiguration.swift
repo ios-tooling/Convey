@@ -6,6 +6,13 @@
 //
 
 import Foundation
+import Security
+
+/// Decides whether to trust the certificate chain a server presents for `host`.
+/// Convey passes the `SecTrust` along without evaluating or altering it, so its leaf
+/// certificate can be read or pinned. Return true to proceed, false to refuse.
+/// Called during each TLS handshake, off the main thread; keep it quick.
+public typealias ServerTrustEvaluator = @Sendable (SecTrust, _ host: String) -> Bool
 
 /// Constrains Convey requests to a specific network interface when the system's
 /// normal route selection is not appropriate (for example, cellular cloud traffic
@@ -25,6 +32,10 @@ public struct ServerConfiguration: Sendable {
 	/// Set to false to return the original 3xx response without requesting its Location.
 	/// Applies to URLSession data and streaming tasks created by this server.
 	public var followsHTTPRedirects = true
+	/// Replaces system certificate trust for this server's requests only (for example,
+	/// to pin a device's self-signed certificate). nil keeps the system's default handling.
+	/// A refused certificate fails the request with `URLError(.serverCertificateUntrusted)`.
+	public var serverTrustEvaluator: ServerTrustEvaluator?
 	public var enableGZipDownloads = true
 	public var enableGZipUploads = false
 	public var logCancelledTasks = false

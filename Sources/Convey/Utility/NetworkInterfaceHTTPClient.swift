@@ -20,12 +20,14 @@ public enum NetworkInterfaceHTTPError: Error, LocalizedError, Sendable {
 
 struct NetworkInterfaceHTTPClient: Sendable {
 	let requiredInterface: ConveyNetworkInterface
+	var trustEvaluator: ServerTrustEvaluator? = nil
 
 	func data(for request: URLRequest) async throws -> (Data, URLResponse) {
 		try await withCheckedThrowingContinuation { continuation in
 			NetworkInterfaceHTTPRequest(
 				request: request,
 				requiredInterface: requiredInterface,
+				trustEvaluator: trustEvaluator,
 				continuation: continuation
 			).start()
 		}
@@ -35,6 +37,7 @@ struct NetworkInterfaceHTTPClient: Sendable {
 private final class NetworkInterfaceHTTPRequest: @unchecked Sendable {
 	private let request: URLRequest
 	private let requiredInterface: ConveyNetworkInterface
+	private let trustEvaluator: ServerTrustEvaluator?
 	private let continuation: CheckedContinuation<(Data, URLResponse), any Error>
 	private let queue = DispatchQueue(label: "Convey.network-interface-http-\(UUID().uuidString)")
 	private var connection: NWConnection?
@@ -45,10 +48,12 @@ private final class NetworkInterfaceHTTPRequest: @unchecked Sendable {
 	init(
 		request: URLRequest,
 		requiredInterface: ConveyNetworkInterface,
+		trustEvaluator: ServerTrustEvaluator?,
 		continuation: CheckedContinuation<(Data, URLResponse), any Error>
 	) {
 		self.request = request
 		self.requiredInterface = requiredInterface
+		self.trustEvaluator = trustEvaluator
 		self.continuation = continuation
 	}
 
@@ -67,6 +72,13 @@ private final class NetworkInterfaceHTTPRequest: @unchecked Sendable {
 		if scheme == "https" {
 			let tls = NWProtocolTLS.Options()
 			sec_protocol_options_set_tls_server_name(tls.securityProtocolOptions, host)
+			if let trustEvaluator {
+				sec_protocol_options_set_verify_block(tls.securityProtocolOptions, { [weak self] _, trust, complete in
+					let accepted = trustEvaluator(sec_trust_copy_ref(trust).takeRetainedValue(), host)
+					if !accepted { self?.finish(throwing: URLError(.serverCertificateUntrusted, userInfo: [NSURLErrorFailingURLErrorKey: url])) }
+					complete(accepted)
+				}, queue)
+			}
 			parameters = NWParameters(tls: tls, tcp: NWProtocolTCP.Options())
 		} else {
 			parameters = NWParameters.tcp

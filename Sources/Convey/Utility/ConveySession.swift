@@ -63,7 +63,7 @@ import Foundation
 			
 			self.session = URLSession(
 				configuration: configuration,
-				delegate: ConveySessionDelegate.delegate(followingRedirects: server.configuration.followsHTTPRedirects),
+				delegate: ConveySessionDelegate.delegate(followingRedirects: server.configuration.followsHTTPRedirects, trustEvaluator: server.configuration.serverTrustEvaluator),
 				delegateQueue: server.downloadQueue
 			)
 		} catch {
@@ -99,7 +99,7 @@ extension ConveySession {
 			do {
 				let (data, response): (Data, URLResponse)
 				if let requiredInterface = server.configuration.requiredNetworkInterface {
-					(data, response) = try await NetworkInterfaceHTTPClient(requiredInterface: requiredInterface).data(for: request)
+					(data, response) = try await NetworkInterfaceHTTPClient(requiredInterface: requiredInterface, trustEvaluator: server.configuration.serverTrustEvaluator).data(for: request)
 				} else {
 					(data, response) = try await session.data(for: request)
 				}
@@ -123,7 +123,8 @@ extension ConveySession {
 					return (data, response, attemptNumber, nil)
 				}
 				return (data, response, attemptNumber + 1, nil)
-			} catch let error {
+			} catch let thrown {
+				let error = trustFailure(replacing: thrown)
 				attemptNumber += 1
 				if let delay = task.retryInterval(afterError: error, count: attemptNumber) {
 					try await retryDelay(delay)

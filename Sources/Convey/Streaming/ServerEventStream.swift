@@ -28,6 +28,10 @@ extension ServerEventStream: AsyncSequence {
 @available(iOS 15, macOS 12, watchOS 8, *)
 extension ConveySession {
 	func openByteStream() async throws -> (URLSession.AsyncBytes, URLResponse) {
-		try await session.bytes(for: request)
+		do {
+			return try await session.bytes(for: request)
+		} catch {
+			throw trustFailure(replacing: error)
+		}
 	}
 }
