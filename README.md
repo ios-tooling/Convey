@@ -575,7 +575,7 @@ Convey does not collect any data. This notice helps you fill out [App Privacy De
 
 ## Documentation
 
-See [CLAUDE.md](CLAUDE.md) for comprehensive framework documentation and implementation details.
+See [AGENTS.md](AGENTS.md) for comprehensive framework documentation and implementation details.
 
 ## License
 
