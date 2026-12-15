@@ -1,6 +1,8 @@
 # Convey Repository Guide
 
-This file provides guidance to coding agents working in this repository. Keep `AGENTS.md` and `CLAUDE.md` identical so every agent receives the same project instructions.
+Landing: land (set 2026-12-14)
+
+This file provides guidance to coding agents working in this repository.
 
 ## Project Overview
 
