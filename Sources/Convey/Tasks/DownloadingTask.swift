@@ -28,6 +28,13 @@ import TagAlong
 	var server: ConveyServerable { get }
 	var acceptType: String { get }
 	var throwingStatusCategories: [Int] { get }
+	/// When a connection drops after a request was sent but before any answer
+	/// arrives, the system silently sends it again and returns only the second
+	/// answer. Return false (the default is true) for a request that consumes
+	/// something on the server, where the first answer would be lost unnoticed:
+	/// the fetch then throws `URLError(.networkConnectionLost)` instead.
+	/// Event streams are not covered.
+	var allowsSystemResend: Bool { get }
 	/// Return a delay to retry after `error`, or nil to give up (the
 	/// default). Consulted for transport errors and for throwing HTTP
 	/// statuses (an `HTTPErrorType` carrying the status code and body —
@@ -83,6 +90,7 @@ public extension DownloadingTask {
 	var redactedHeaders: Set<String> { [] }
 	var queryParameters: (any TaskQueryParameters)? { nil }
 	var requestID: String? { nil }
+	var allowsSystemResend: Bool { true }
 	var tags: TagCollection? { nil }
 	func retryInterval(afterError error: any Error, count: Int) -> TimeInterval? { nil }
 	func operationError(response: URLResponse, data: Data) throws -> (any Error)? { nil }

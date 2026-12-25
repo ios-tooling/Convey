@@ -24,7 +24,8 @@ final class LocalHTTPSServer: Sendable {
 		self.runner = runner
 	}
 
-	static func start() async throws -> LocalHTTPSServer {
+	/// The first `droppedRequests` requests are read in full, then their connection closes unanswered.
+	static func start(droppedRequests: Int = 0) async throws -> LocalHTTPSServer {
 		guard let identity = sec_identity_create(try SelfSignedIdentity.load()) else { throw StartError() }
 		let loopback = NWEndpoint.hostPort(host: "127.0.0.1", port: .any)
 		let listener = try NetworkListener(using: .parameters { TLS().localIdentity(identity) }.localEndpoint(loopback))
@@ -37,7 +38,7 @@ final class LocalHTTPSServer: Sendable {
 			}
 		}
 		let received = ConveyThreadsafeMutex(0)
-		let runner = Task { try await listener.run { connection in try? await respond(on: connection, counting: received) } }
+		let runner = Task { try await listener.run { connection in try? await respond(on: connection, counting: received, droppedRequests: droppedRequests) } }
 		guard let ready = await ports.first(where: { _ in true }), let port = ready else {
 			runner.cancel()
 			throw StartError()
@@ -47,14 +48,16 @@ final class LocalHTTPSServer: Sendable {
 
 	func stop() { runner.cancel() }
 
-	private static func respond(on connection: NetworkConnection<TLS>, counting received: ConveyThreadsafeMutex<Int>) async throws {
+	private static func respond(on connection: NetworkConnection<TLS>, counting received: ConveyThreadsafeMutex<Int>, droppedRequests: Int) async throws {
 		var request = Data()
 		while request.range(of: Data("\r\n\r\n".utf8)) == nil {
 			let message = try await connection.receive(atMost: 64 * 1_024)
 			request.append(message.content)
 			if message.metadata.endOfStream { return }
 		}
-		received.perform { $0 += 1 }
+		var number = 0
+		received.perform { $0 += 1; number = $0 }
+		if number <= droppedRequests { return }
 		let response = "HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
 		try await connection.send(Data(response.utf8), endOfStream: true)
 	}

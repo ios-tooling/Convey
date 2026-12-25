@@ -278,6 +278,7 @@ var headers: Headers { get async throws }          // added to server headers
 var queryParameters: (any TaskQueryParameters)?    // [String: String] or [URLQueryItem]
 var timeoutIntervalForRequest: TimeInterval?
 var throwingStatusCategories: [Int]
+var allowsSystemResend: Bool                       // false: throw if the system resent the request
 var acceptType: String                             // Accept header, "*/*" default
 var echoStyle: TaskEchoStyle
 ```

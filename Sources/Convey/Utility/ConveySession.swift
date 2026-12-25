@@ -63,7 +63,7 @@ import Foundation
 			
 			self.session = URLSession(
 				configuration: configuration,
-				delegate: ConveySessionDelegate.delegate(followingRedirects: server.configuration.followsHTTPRedirects, trustEvaluator: server.configuration.serverTrustEvaluator),
+				delegate: ConveySessionDelegate.delegate(followingRedirects: server.configuration.followsHTTPRedirects, trustEvaluator: server.configuration.serverTrustEvaluator, allowsSystemResend: task.allowsSystemResend),
 				delegateQueue: server.downloadQueue
 			)
 		} catch {
@@ -102,6 +102,10 @@ extension ConveySession {
 					(data, response) = try await NetworkInterfaceHTTPClient(requiredInterface: requiredInterface, trustEvaluator: server.configuration.serverTrustEvaluator).data(for: request)
 				} else {
 					(data, response) = try await session.data(for: request)
+					// The metrics callback has finished by the time `data(for:)` returns.
+					if !task.allowsSystemResend, (session.delegate as? ConveySessionDelegate)?.wasResent.value == true {
+						throw URLError(.networkConnectionLost)
+					}
 				}
 				// A throwing HTTP status (4xx/5xx by default) consults the task's
 				// retryInterval just like a transport error, so rate limits and
