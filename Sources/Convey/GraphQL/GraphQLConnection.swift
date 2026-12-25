@@ -34,28 +34,23 @@ public struct GraphQLPageInfo: Decodable, Sendable {
 }
 
 public extension PaginatedGraphQLTask {
+	/// Streams the pages in order. Each page is requested only when the reader asks for it, never ahead of time.
 	func pages() -> AsyncThrowingStream<[PageNode], any Error> {
-		AsyncThrowingStream { continuation in
-			let producer = Task { @ConveyActor in
-				do {
-					var current = self
-					while !Task.isCancelled {
-						let payload = try await current.execute()
-						let page = current.connection(from: payload)
-						continuation.yield(page.nodes)
-						guard page.pageInfo.hasNextPage, let next = page.pageInfo.endCursor else { break }
-						try Task.checkCancellation()
-						current = current.withCursor(next)
-						await Task.yield()
-					}
-					continuation.finish()
-				} catch is CancellationError {
-					continuation.finish()
-				} catch {
-					continuation.finish(throwing: error)
-				}
+		let upcoming = ConveyThreadsafeMutex<Self?>(self)
+		return AsyncThrowingStream { @ConveyActor in
+			// Cleared until a page succeeds, so nothing is requested after an error or the last page.
+			guard !Task.isCancelled, let current = upcoming.value else { return nil }
+			upcoming.value = nil
+			do {
+				let payload = try await current.execute()
+				if Task.isCancelled { return nil }
+				let page = current.connection(from: payload)
+				if page.pageInfo.hasNextPage, let next = page.pageInfo.endCursor { upcoming.value = current.withCursor(next) }
+				return page.nodes
+			} catch {
+				if Task.isCancelled || error is CancellationError { return nil }
+				throw error
 			}
-			continuation.onTermination = { @Sendable _ in producer.cancel() }
 		}
 	}
 

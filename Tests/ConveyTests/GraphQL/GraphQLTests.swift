@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Convey
 
-private final class GraphQLStubProtocol: URLProtocol, @unchecked Sendable {
+final class GraphQLStubProtocol: URLProtocol, @unchecked Sendable {
 	private static let lock = NSLock()
 	private nonisolated(unsafe) static var counts: [String: Int] = [:]
 
@@ -30,14 +30,20 @@ private final class GraphQLStubProtocol: URLProtocol, @unchecked Sendable {
 			json = #"{"data":null,"errors":[{"type":"RATE_LIMITED","message":"slow down","extensions":{"retryAfter":0}}]}"#
 		case "pages.example" where attempt == 1,
 			"cancel.example" where attempt == 1,
-			"pageerror.example" where attempt == 1:
+			"pageerror.example" where attempt == 1,
+			"lazy.example" where attempt == 1,
+			"errorends.example" where attempt == 1,
+			"hang.example" where attempt == 1,
+			"precancelled.example" where attempt == 1:
 			json = #"{"data":{"items":{"nodes":[1,2],"pageInfo":{"hasNextPage":true,"hasPreviousPage":false,"endCursor":"c1"}}}}"#
-		case "pages.example":
+		case "pages.example", "lazy.example", "precancelled.example":
 			json = #"{"data":{"items":{"nodes":[3,4],"pageInfo":{"hasNextPage":false,"hasPreviousPage":true,"endCursor":null}}}}"#
 		case "cancel.example":
 			json = #"{"data":{"items":{"nodes":[3],"pageInfo":{"hasNextPage":false,"hasPreviousPage":true,"endCursor":null}}}}"#
-		case "pageerror.example":
+		case "pageerror.example", "errorends.example":
 			json = #"{"data":null,"errors":[{"type":"FORBIDDEN","message":"second page denied"}]}"#
+		case "hang.example":
+			return	// never answers
 		case "nilcursor.example":
 			json = #"{"data":{"items":{"nodes":[1],"pageInfo":{"hasNextPage":true,"hasPreviousPage":false,"endCursor":null}}}}"#
 		default:
@@ -51,7 +57,7 @@ private final class GraphQLStubProtocol: URLProtocol, @unchecked Sendable {
 }
 
 @ConveyActor
-private final class GraphQLTestServer: ConveyServerable {
+final class GraphQLTestServer: ConveyServerable {
 	var remote: Remote
 	var configuration = ServerConfiguration()
 
@@ -77,9 +83,9 @@ private struct ValueTask: GraphQLTask {
 	var redactedVariables: Set<String> = []
 }
 
-private struct PagePayload: Decodable, Sendable { let items: GraphQLConnection<Int> }
+struct PagePayload: Decodable, Sendable { let items: GraphQLConnection<Int> }
 
-private struct PageTask: PaginatedGraphQLTask {
+struct PageTask: PaginatedGraphQLTask {
 	typealias GraphQLPayload = PagePayload
 	typealias PageNode = Int
 	var configuration: TaskConfiguration?
