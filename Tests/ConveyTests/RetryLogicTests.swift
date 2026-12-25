@@ -14,7 +14,7 @@ struct RetryLogicTests {
 
 	@ConveyActor
 	class TestServer: ConveyServerable {
-		var remote = Remote(URL(string: "https://httpbin.org")!, name: "Test")
+		var remote = Remote(LocalHTTPBin.baseURL, name: "Test")
 		var configuration = ServerConfiguration()
 
 		static let shared = TestServer()
@@ -226,14 +226,11 @@ struct RetryLogicTests {
 
 	@Test("ServerResponse contains attempt number")
 	func testAttemptNumberTracking() async throws {
-		let task = SimpleGETTask(url: URL(string: "https://httpbin.org/get")!)
+		await LocalHTTPBin.useAsDefaultServer()
+		let task = SimpleGETTask(url: LocalHTTPBin.baseURL.appendingPathComponent("get"))
 
-		do {
-			let response = try await task.downloadData()
-			#expect(response.attemptNumber >= 1, "Should track attempt number")
-		} catch {
-			// If it fails, that's okay for this test
-		}
+		let response = try await task.downloadData()
+		#expect(response.attemptNumber >= 1, "Should track attempt number")
 	}
 
 	@Test("Retry respects maxRetries limit")

@@ -19,7 +19,7 @@ Convey is a Swift Package Manager library for iOS, macOS, tvOS, visionOS, and wa
 ### Project Structure
 - **Main library**: `Sources/Convey/` - Core framework code
 - **Test harness app**: `Test Harness/ConveyTestHarness/` - SwiftUI test application (open `Test Harness/ConveyTestHarness.xcodeproj` in Xcode and run the ConveyTestHarness target)
-- **Tests**: `Tests/ConveyTests/` - Unit tests using Swift Testing framework (not XCTest). Some test files are `.disabled` (e.g., `MIMETests.swift.disabled`) — these are intentionally excluded from compilation.
+- **Tests**: `Tests/ConveyTests/` - Unit tests using Swift Testing framework (not XCTest). Some test files are `.disabled` (e.g., `MIMETests.swift.disabled`) — these are intentionally excluded from compilation. Tests never contact an outside host: use `LocalServer/LocalHTTPBin.swift` for HTTP.
 - **Package definition**: `Package.swift` - SPM configuration
 - **Dependencies**: JohnnyCache (https://github.com/ios-tooling/JohnnyCache.git) for caching, Chronicle (https://github.com/ios-tooling/Chronicle/) for logging, and TagAlong (https://github.com/ios-tooling/TagAlong/) for task tags and configuration helpers
 

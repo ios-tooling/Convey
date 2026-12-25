@@ -14,7 +14,7 @@ struct HeaderCompositionTests {
 
 	@ConveyActor
 	class TestServer: ConveyServerable {
-		var remote = Remote(URL(string: "https://httpbin.org")!, name: "Test")
+		var remote = Remote(LocalHTTPBin.baseURL, name: "Test")
 		var configuration = ServerConfiguration()
 
 		static let shared = TestServer()
@@ -214,7 +214,7 @@ struct HeaderCompositionTests {
 		do {
 			let response = try await task.downloadData()
 
-			// HTTPBin /headers endpoint returns the headers it received
+			// LocalHTTPBin's /headers endpoint returns the headers it received
 			if let json = try? JSONSerialization.jsonObject(with: response.data) as? [String: Any],
 			   let headersDict = json["headers"] as? [String: String] {
 

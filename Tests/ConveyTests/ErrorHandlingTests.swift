@@ -15,7 +15,7 @@ struct ErrorHandlingTests {
 	// Test server that returns specific status codes
 	@ConveyActor
 	class MockServer: ConveyServerable {
-		var remote = Remote(URL(string: "https://httpbin.org")!, name: "Test")
+		var remote = Remote(LocalHTTPBin.baseURL, name: "Test")
 		var configuration = ServerConfiguration()
 		var statusCodeToReturn: Int = 200
 		var responseData: Data = Data()
@@ -150,7 +150,7 @@ struct ErrorHandlingTests {
 		do {
 			_ = try await task.downloadData()
 		} catch let error as any HTTPErrorType {
-			// HTTPBin returns JSON for error pages
+			// LocalHTTPBin sends a JSON body with error statuses
 			#expect(error.data != nil, "Error should contain response data")
 		} catch {
 			Issue.record("Expected HTTPError")

@@ -14,7 +14,7 @@ struct LifecycleHooksTests {
 
 	@ConveyActor
 	class TestServer: ConveyServerable {
-		var remote = Remote(URL(string: "https://httpbin.org")!, name: "Test")
+		var remote = Remote(LocalHTTPBin.baseURL, name: "Test")
 		var configuration = ServerConfiguration()
 
 		static let shared = TestServer()

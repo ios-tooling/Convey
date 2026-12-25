@@ -12,9 +12,11 @@ import Foundation
 @Suite("Basic Convey Operations")
 struct ConveyBasicTests {
 
+	init() async { await LocalHTTPBin.useAsDefaultServer() }
+
 	@Test("GET request downloads data")
 	func testGET() async throws {
-		let task = SimpleGETTask(url: URL(string: "https://httpbin.org/get")!)
+		let task = SimpleGETTask(url: LocalHTTPBin.baseURL.appendingPathComponent("get"))
 		let response = try await task.downloadData()
 
 		#expect(!response.data.isEmpty, "Should download data")
@@ -23,7 +25,7 @@ struct ConveyBasicTests {
 
 	@Test("Simple GET task with URL")
 	func testSimpleGETCreation() async throws {
-		let url = URL(string: "https://httpbin.org/get")!
+		let url = LocalHTTPBin.baseURL.appendingPathComponent("get")
 		let task = SimpleGETTask(url: url)
 
 		let taskURL = await Task { @ConveyActor in
@@ -35,7 +37,7 @@ struct ConveyBasicTests {
 
 	@Test("Task response contains metadata")
 	func testResponseMetadata() async throws {
-		let task = SimpleGETTask(url: URL(string: "https://httpbin.org/get")!)
+		let task = SimpleGETTask(url: LocalHTTPBin.baseURL.appendingPathComponent("get"))
 		let response = try await task.downloadData()
 
 		#expect(response.duration >= 0, "Duration should be non-negative")
@@ -45,7 +47,7 @@ struct ConveyBasicTests {
 
 	@Test("Response type is categorized correctly")
 	func testResponseType() async throws {
-		let task = SimpleGETTask(url: URL(string: "https://httpbin.org/get")!)
+		let task = SimpleGETTask(url: LocalHTTPBin.baseURL.appendingPathComponent("get"))
 		let response = try await task.downloadData()
 
 		#expect(response.responseType == .success, "200 status should be success type")

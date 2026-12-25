@@ -14,7 +14,7 @@ struct ConcurrentExecutionTests {
 
 	@ConveyActor
 	class TestServer: ConveyServerable {
-		var remote = Remote(URL(string: "https://httpbin.org")!, name: "Test")
+		var remote = Remote(LocalHTTPBin.baseURL, name: "Test")
 		var configuration = ServerConfiguration()
 
 		static let shared = TestServer()
@@ -230,7 +230,7 @@ struct ConcurrentExecutionTests {
 	func testMultipleServers() async throws {
 		@ConveyActor
 		class Server1: ConveyServerable {
-			var remote = Remote(URL(string: "https://httpbin.org")!, name: "Test")
+			var remote = Remote(LocalHTTPBin.baseURL, name: "Test")
 			var configuration = ServerConfiguration()
 			static let instance = Server1()
 
@@ -244,7 +244,7 @@ struct ConcurrentExecutionTests {
 
 		@ConveyActor
 		class Server2: ConveyServerable {
-			var remote = Remote(URL(string: "https://httpbin.org")!, name: "Test")
+			var remote = Remote(LocalHTTPBin.baseURL, name: "Test")
 			var configuration = ServerConfiguration()
 			static let instance = Server2()
 
